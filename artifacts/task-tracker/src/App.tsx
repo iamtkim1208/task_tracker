@@ -1,6 +1,6 @@
 import { type DragEvent, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AlertTriangle, Check, CheckCircle2, Circle, CircleCheck, ClipboardList, Command, GripVertical, Inbox, Keyboard, ListFilter, ListTodo, Pencil, Plus, RotateCcw, Search, Sparkles, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Circle, CircleCheck, ClipboardList, Command, GripVertical, Inbox, Keyboard, ListFilter, ListTodo, Pencil, Plus, RotateCcw, Search, Trash2, X } from 'lucide-react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -276,7 +276,6 @@ function AppHome() {
     <div className="app-shell">
       <aside className="side-rail" data-testid="sidebar-workspace">
         <div className="brand-lockup">
-          <div className="brand-mark" aria-hidden="true"><Sparkles size={17} /></div>
           <span className="brand-name">Task tracker</span>
         </div>
         <div className="rail-kicker">Your workspace</div>
@@ -304,8 +303,6 @@ function AppHome() {
           <header className="topbar">
             <div>
               <div className="eyebrow"><span className="eyebrow-line" />A quiet place to get things done</div>
-              <h1 className="page-title">Good work starts<br />with a clear list.</h1>
-              <p className="page-subtitle">Keep the next assignment visible, current, and easy to finish.</p>
             </div>
             <div className="top-actions">
               <button className="ghost-button" onClick={clearCompleted} data-testid="button-clear-completed-top">Clear completed</button>
