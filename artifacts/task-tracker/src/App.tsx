@@ -301,9 +301,6 @@ function AppHome() {
       <main className="workspace">
         <div className="workspace-inner">
           <header className="topbar">
-            <div>
-              <div className="eyebrow"><span className="eyebrow-line" />A quiet place to get things done</div>
-            </div>
             <div className="top-actions">
               <button className="ghost-button" onClick={clearCompleted} data-testid="button-clear-completed-top">Clear completed</button>
               <button className="outline-button" onClick={() => searchRef.current?.focus()} data-testid="button-focus-search"><Search size={14} />Find assignment</button>
