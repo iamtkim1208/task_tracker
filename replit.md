@@ -1,45 +1,45 @@
-# [Project name]
+# Task Tracker
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A native Python desktop app for creating, organizing, and completing homework assignments.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Run the `Task Tracker Desktop` workflow, or launch with `python3 gui.py`.
+- `python3 -m py_compile gui.py` — check Python syntax.
+- Tasks are stored in `homework.json` beside `gui.py`.
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Python 3.12
+- Native `tkinter` and `ttk` widgets with Python's standard library
+- JSON file persistence; no API or database is required by the desktop app
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `gui.py` — desktop interface, task operations, and JSON load/save helpers
+- `homework.json` — task data, created beside the app on first save
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Keep the active app native: do not add JavaScript, web UI frameworks, or a server for the task tracker.
+- Preserve the existing JSON keys: `name`, `due date`, `subject`, `points`, and `completed?`.
+- Keep the previous removals: no slogan label, “Small ritual” card/text, or brand icon beside the app name.
+- Existing browser artifacts and workspace files are preserved but are not the active app.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Add, search, filter, edit, reorder, complete, and delete assignments.
+- Review due dates and points, with changes saved locally.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Use native Tkinter/ttk for the desktop interface. Do not use JavaScript, TypeScript, React, HTML, CSS, Node.js, or web frameworks for the active app.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Run the VNC desktop workflow rather than a browser preview.
+- Tkinter requires the full Python build with Tcl/Tk support in this environment.
 
 ## Pointers
 
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- The active workflow is `Task Tracker Desktop`.

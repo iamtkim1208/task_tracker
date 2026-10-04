@@ -1,0 +1,1 @@
+- [Tkinter VNC runtime](tkinter-vnc.md) — use the full Python build with Tcl/Tk; the VNC display is 800×600, so keep the desktop UI compact.
