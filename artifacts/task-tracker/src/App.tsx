@@ -291,10 +291,6 @@ function AppHome() {
           </button>
         </nav>
         <div className="rail-rule" />
-        <div className="rail-note">
-          <div className="rail-note-label">Small ritual</div>
-          <p className="rail-note-copy">Choose one assignment. Give it your next twenty focused minutes.</p>
-        </div>
         <div className="rail-footer"><span className="offline-dot" />Saved locally</div>
       </aside>
 
