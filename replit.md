@@ -30,6 +30,7 @@ A native Python desktop app for creating, organizing, and completing homework as
 
 - Add, search, filter, edit, reorder, complete, and delete assignments.
 - Review due dates and points, with changes saved locally.
+- Open Analytics to review earned versus possible points, assignment totals, and subject shares.
 
 ## User preferences
 

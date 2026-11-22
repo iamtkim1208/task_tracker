@@ -117,6 +117,9 @@ class TaskTracker(tk.Tk):
         self._dragging = False
         self._compact_layout = False
         self._status_after_id: str | None = None
+        self._analytics_window: tk.Toplevel | None = None
+        self._analytics_subject_counts: dict[str, int] = {}
+        self._analytics_total_assignments = 0
         self.filter_var = tk.StringVar(value="All")
         self.search_var = tk.StringVar()
 
@@ -460,8 +463,8 @@ class TaskTracker(tk.Tk):
         ).pack(side="right", padx=(9, 0))
         self._button(
             topbar,
-            "Find assignment",
-            self._focus_search,
+            "View Analytics",
+            self._show_analytics,
             compact=True,
         ).pack(side="right")
 
@@ -977,6 +980,7 @@ class TaskTracker(tk.Tk):
         self._update_toolbar_state()
         self._render_detail()
         self._update_summary()
+        self._refresh_analytics()
 
     def _update_counts(self) -> None:
         completed = sum(bool(task.get("completed?", False)) for task in self.tasks)
@@ -1107,6 +1111,312 @@ class TaskTracker(tk.Tk):
                 f"   ·   {visible_points} points in view"
             )
         )
+
+    def _show_analytics(self) -> None:
+        if self._analytics_window is not None and self._analytics_window.winfo_exists():
+            self._analytics_window.deiconify()
+            self._analytics_window.lift()
+            self._refresh_analytics()
+            return
+
+        window = tk.Toplevel(self)
+        self._analytics_window = window
+        window.title("Homework Analytics")
+        screen_width = self.winfo_screenwidth()
+        screen_height = self.winfo_screenheight()
+        width = max(620, min(720, screen_width - 60))
+        height = max(480, min(560, screen_height - 60))
+        window.geometry(f"{width}x{height}")
+        window.minsize(620, 480)
+        window.configure(bg=COLORS["background"])
+        window.transient(self)
+        window.protocol("WM_DELETE_WINDOW", self._close_analytics)
+        window.grid_columnconfigure(0, weight=1)
+        window.grid_rowconfigure(2, weight=1)
+
+        heading = tk.Frame(window, bg=COLORS["background"])
+        heading.grid(row=0, column=0, sticky="ew", padx=22, pady=(18, 14))
+        heading.grid_columnconfigure(0, weight=1)
+        tk.Label(
+            heading,
+            text="Analytics",
+            bg=COLORS["background"],
+            fg=COLORS["text"],
+            font=("Georgia", 21, "bold"),
+            anchor="w",
+        ).grid(row=0, column=0, sticky="ew")
+        tk.Label(
+            heading,
+            text="Your assignment progress at a glance",
+            bg=COLORS["background"],
+            fg=COLORS["muted"],
+            font=("TkDefaultFont", 9),
+            anchor="w",
+        ).grid(row=1, column=0, sticky="ew", pady=(4, 0))
+        self._button(
+            heading,
+            "Close",
+            self._close_analytics,
+            compact=True,
+        ).grid(row=0, column=1, rowspan=2, sticky="e")
+
+        cards = tk.Frame(window, bg=COLORS["background"])
+        cards.grid(row=1, column=0, sticky="ew", padx=22, pady=(0, 14))
+        cards.grid_columnconfigure(0, weight=1, uniform="analytics")
+        cards.grid_columnconfigure(1, weight=1, uniform="analytics")
+
+        points_card = self._panel(cards)
+        points_card.grid(row=0, column=0, sticky="nsew", padx=(0, 7))
+        tk.Label(
+            points_card,
+            text="TOTAL POINTS EARNED",
+            bg=COLORS["panel"],
+            fg=COLORS["muted"],
+            font=("TkFixedFont", 8),
+            anchor="w",
+        ).grid(row=0, column=0, sticky="ew", padx=16, pady=(14, 4))
+        self.analytics_points_value = tk.Label(
+            points_card,
+            text="0 / 0",
+            bg=COLORS["panel"],
+            fg=COLORS["text"],
+            font=("Georgia", 23, "bold"),
+            anchor="w",
+        )
+        self.analytics_points_value.grid(
+            row=1,
+            column=0,
+            sticky="ew",
+            padx=16,
+        )
+        self.analytics_points_detail = tk.Label(
+            points_card,
+            text="0 earned out of 0 possible",
+            bg=COLORS["panel"],
+            fg=COLORS["muted"],
+            font=("TkDefaultFont", 9),
+            anchor="w",
+        )
+        self.analytics_points_detail.grid(
+            row=2,
+            column=0,
+            sticky="ew",
+            padx=16,
+            pady=(3, 11),
+        )
+
+        assignments_card = self._panel(cards)
+        assignments_card.grid(row=0, column=1, sticky="nsew", padx=(7, 0))
+        tk.Label(
+            assignments_card,
+            text="ASSIGNMENTS LOGGED",
+            bg=COLORS["panel"],
+            fg=COLORS["muted"],
+            font=("TkFixedFont", 8),
+            anchor="w",
+        ).grid(row=0, column=0, sticky="ew", padx=16, pady=(14, 4))
+        self.analytics_assignments_value = tk.Label(
+            assignments_card,
+            text="0",
+            bg=COLORS["panel"],
+            fg=COLORS["text"],
+            font=("Georgia", 23, "bold"),
+            anchor="w",
+        )
+        self.analytics_assignments_value.grid(
+            row=1,
+            column=0,
+            sticky="ew",
+            padx=16,
+        )
+        self.analytics_assignments_detail = tk.Label(
+            assignments_card,
+            text="0 completed · 0 active",
+            bg=COLORS["panel"],
+            fg=COLORS["muted"],
+            font=("TkDefaultFont", 9),
+            anchor="w",
+        )
+        self.analytics_assignments_detail.grid(
+            row=2,
+            column=0,
+            sticky="ew",
+            padx=16,
+            pady=(3, 11),
+        )
+
+        subject_panel = self._panel(window)
+        subject_panel.grid(row=2, column=0, sticky="nsew", padx=22, pady=(0, 18))
+        subject_panel.grid_columnconfigure(0, weight=1)
+        subject_panel.grid_rowconfigure(2, weight=1)
+        subject_heading = tk.Frame(subject_panel, bg=COLORS["panel"])
+        subject_heading.grid(row=0, column=0, sticky="ew", padx=17, pady=(12, 9))
+        tk.Label(
+            subject_heading,
+            text="Assignments by subject",
+            bg=COLORS["panel"],
+            fg=COLORS["text"],
+            font=("Georgia", 13, "bold"),
+            anchor="w",
+        ).grid(row=0, column=0, sticky="ew")
+        tk.Label(
+            subject_heading,
+            text="Share of all logged assignments",
+            bg=COLORS["panel"],
+            fg=COLORS["muted"],
+            font=("TkDefaultFont", 9),
+            anchor="w",
+        ).grid(row=1, column=0, sticky="ew", pady=(3, 0))
+
+        chart_area = tk.Frame(subject_panel, bg=COLORS["panel"])
+        chart_area.grid(row=2, column=0, sticky="nsew", padx=(10, 7), pady=(0, 9))
+        chart_area.grid_columnconfigure(0, weight=1)
+        chart_area.grid_rowconfigure(0, weight=1)
+        self.analytics_canvas = tk.Canvas(
+            chart_area,
+            bg=COLORS["panel"],
+            highlightthickness=0,
+            borderwidth=0,
+        )
+        self.analytics_canvas.grid(row=0, column=0, sticky="nsew")
+        scrollbar = ttk.Scrollbar(
+            chart_area,
+            orient="vertical",
+            command=self.analytics_canvas.yview,
+            style="Dark.Vertical.TScrollbar",
+        )
+        scrollbar.grid(row=0, column=1, sticky="ns")
+        self.analytics_canvas.configure(yscrollcommand=scrollbar.set)
+        self.analytics_scrollbar = scrollbar
+        self.analytics_canvas.bind("<Configure>", self._draw_analytics_bars)
+        window.bind("<Escape>", lambda _event: self._close_analytics())
+        self._refresh_analytics()
+
+    def _close_analytics(self) -> None:
+        if self._analytics_window is not None:
+            window = self._analytics_window
+            self._analytics_window = None
+            if window.winfo_exists():
+                window.destroy()
+
+    def _refresh_analytics(self) -> None:
+        window = self._analytics_window
+        if window is None or not window.winfo_exists():
+            return
+
+        possible_points = sum(
+            max(0, self._safe_int(task.get("points", 0))) for task in self.tasks
+        )
+        earned_points = sum(
+            max(0, self._safe_int(task.get("points", 0)))
+            for task in self.tasks
+            if task.get("completed?", False)
+        )
+        completed_count = sum(
+            bool(task.get("completed?", False)) for task in self.tasks
+        )
+        self.analytics_points_value.configure(
+            text=f"{earned_points:,} / {possible_points:,}"
+        )
+        self.analytics_points_detail.configure(
+            text=(
+                f"{earned_points:,} points earned out of "
+                f"{possible_points:,} possible"
+            )
+        )
+        self.analytics_assignments_value.configure(text=f"{len(self.tasks):,}")
+        self.analytics_assignments_detail.configure(
+            text=(
+                f"{completed_count:,} completed · "
+                f"{len(self.tasks) - completed_count:,} active"
+            )
+        )
+
+        subject_counts: dict[str, int] = {}
+        for task in self.tasks:
+            subject = str(task.get("subject", "General")).strip() or "General"
+            subject_counts[subject] = subject_counts.get(subject, 0) + 1
+        self._analytics_subject_counts = subject_counts
+        self._analytics_total_assignments = len(self.tasks)
+        if hasattr(self, "analytics_canvas"):
+            self._draw_analytics_bars()
+
+    def _draw_analytics_bars(self, _event: tk.Event[Any] | None = None) -> None:
+        canvas = getattr(self, "analytics_canvas", None)
+        if canvas is None or not canvas.winfo_exists():
+            return
+        canvas.delete("all")
+        width = max(1, canvas.winfo_width())
+        counts = self._analytics_subject_counts
+        total = self._analytics_total_assignments
+        if total == 0:
+            scrollbar = getattr(self, "analytics_scrollbar", None)
+            if scrollbar is not None:
+                scrollbar.grid_remove()
+            canvas.create_text(
+                width // 2,
+                max(54, canvas.winfo_height() // 2),
+                text="Add assignments to see your subject breakdown.",
+                fill=COLORS["muted"],
+                font=("TkDefaultFont", 10),
+            )
+            canvas.configure(scrollregion=(0, 0, width, canvas.winfo_height()))
+            return
+
+        row_height = 48
+        top = 8
+        bar_left = 18
+        bar_right = max(bar_left + 1, width - 18)
+        bar_width = bar_right - bar_left
+        for row, (subject, count) in enumerate(
+            sorted(counts.items(), key=lambda item: (-item[1], item[0].casefold()))
+        ):
+            y = top + row * row_height
+            percentage = count / total
+            label = subject if len(subject) <= 28 else f"{subject[:25]}…"
+            canvas.create_text(
+                bar_left,
+                y + 7,
+                text=label,
+                fill=COLORS["text"],
+                anchor="w",
+                font=("TkDefaultFont", 9),
+            )
+            canvas.create_text(
+                bar_right,
+                y + 7,
+                text=f"{percentage:.0%} · {count}",
+                fill=COLORS["muted"],
+                anchor="e",
+                font=("TkFixedFont", 8),
+            )
+            track_top = y + 19
+            track_bottom = track_top + 9
+            canvas.create_rectangle(
+                bar_left,
+                track_top,
+                bar_right,
+                track_bottom,
+                fill=COLORS["panel_alt"],
+                outline="",
+            )
+            canvas.create_rectangle(
+                bar_left,
+                track_top,
+                bar_left + max(3, bar_width * percentage),
+                track_bottom,
+                fill=COLORS["accent"],
+                outline="",
+            )
+
+        content_height = top + len(counts) * row_height + 7
+        canvas.configure(scrollregion=(0, 0, width, content_height))
+        scrollbar = getattr(self, "analytics_scrollbar", None)
+        if scrollbar is not None:
+            if content_height > canvas.winfo_height():
+                scrollbar.grid()
+            else:
+                scrollbar.grid_remove()
 
     def _selection_changed(self, _event: tk.Event[Any] | None = None) -> None:
         selection = self.task_tree.selection()
