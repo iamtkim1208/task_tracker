@@ -1,0 +1,227 @@
+Act as an expert Python developer. Update my existing Homework Tracker GUI to add my new Analytics Dashboard feature.
+
+STRICT RULES (DO NOT IGNORE):
+1. Do NOT use React, TypeScript, Node, or create extra folders. Keep it strictly within my existing Python GUI setup (or a maximum of 3 simple files: index.html, style.css, app.js if building a web view).
+2. Preserve my exact `homework.json` data structure:
+   - "name" (string)
+   - "due date" (integer)
+   - "subject" (string)
+   - "points" (integer)
+   - "completed?" (boolean)
+
+NEW FEATURE TO ADD: ANALYTICS DASHBOARD
+Add a "View Analytics" button or tab to my existing interface that opens a clean dashboard screen showing:
+1. Total Points Earned (sum of points where "completed?" is True) out of Total Possible Points.
+2. Total Number of Assignments logged.
+3. A visual Pie Chart (or visual progress bars) showing the percentage of assignments per subject.
+
+MY DESIGN PREFERENCES:
+- Theme / Colors: [FILL IN: e.g., Dark mode with blue accents]
+- Font Style: [FILL IN: e.g., Clean modern sans-serif / Space Mono]
+- Layout Preference: [FILL IN: e.g., Pop-up window OR toggle button at the top]
+
+HERE IS MY CURRENT PYTHON CODE:
+[import datetime, time, os, json
+
+x = datetime.datetime.now()
+
+# print("Month:",{x.strftime("%B")})
+# print("Day:",{x.strftime("%d")})
+# print("Year:",{x.strftime("%Y")})
+
+homework = []
+total = 0
+
+
+# ⬜⬜⬜
+# ⬜06⬜
+# ⬜⬜⬜
+def make_list():
+    x = 1
+    calender = []
+    for i in range(15):
+        row = []
+        for j in range(21):
+            if j == 1 or j == 4 or j == 7 or j == 10 or j == 13 or j == 16 or j == 19:
+                if (
+                    i == 1
+                    or i == 4
+                    or i == 7
+                    or i == 10
+                    or i == 13
+                    or i == 16
+                    or i == 19
+                    or i == 22
+                ):
+                    if len(str(x)) == 1:
+                        row.append(f"{x:02d}")
+                    else:
+                        row.append(str(x))
+                    x = x + 1
+                else:
+                    row.append("⬜")
+            else:
+                row.append("⬜")
+        calender.append(row)
+    for i in range(10):
+        print("".join(calender[i]))
+
+
+def load_hw():
+    filename = "homework.json"
+    if os.path.exists(filename):
+        with open(filename, "r") as f:
+            return json.load(f)
+    else:
+        return []
+
+
+def total_points():
+    # check if other list is present
+
+    # iterating the list
+    # checking status and getting points worth
+    # add the points to other list based on status.
+    y = 0
+
+    totalpoints = 0
+    for i in range(len(homework)):
+        if homework[i].get("completed?") == False:
+            y = homework[i].get("points")
+            totalpoints += y
+    print(f"totalpoints = {totalpoints}")
+    return totalpoints
+
+
+def total_points2():
+    y = 0
+
+    totalpoints2 = 0
+    for i in range(len(homework)):
+        y = homework[i].get("points")
+        totalpoints2 += y
+    print(f"totalpoints2 = {totalpoints2}")
+    return totalpoints2
+
+
+def pie_chart():
+    # find total points
+
+    totalpoints3 = total_points2()
+    total = len(homework)
+
+    subject_counts = {}
+
+    print(subject_counts)
+    for i in homework:
+        subject = i["subject"]
+        if subject in subject_counts:
+            subject_counts[subject] += 1
+        else:
+            subject_counts[subject] = 1
+    print(subject_counts)
+
+    bar = "█"
+    for key, value in subject_counts.items():
+        subject_count = value
+        percent = int((subject_count / total) * 100)
+        print(f"{key} -> {percent}%")
+        print(bar * (int(percent / 5)))
+        # print percentage
+
+    # calculate percentage for each subject
+
+    # for sub,val in subject_counts.items():
+    # percentage=(number of item/total)*100
+    # use this percentage to print bar (each bar 5%)
+
+
+while True:
+    homework = load_hw()
+    print(r"""
+                       _
+ _____       _   _    | |
+|_   _|___ _| |_| |_ _|_|___
+  | | | -_| . | . | | | |_ -|
+  |_| |___|___|___|_  | |___|
+                  |___|
+ _____             _ ___ _
+|_   _|___ ___ ___|_|  _|_|___
+  | | | -_|  _|  _| |  _| |  _|
+  |_| |___|_| |_| |_|_| |_|___|
+
+ _____         _
+|_   _|___ ___| |___
+  | | | . | . | |_ -|
+  |_| |___|___|_|___|
+                               """)
+    choice = int(
+        input(
+            "\n1) add an assignment\n2) Want to change an assignment's status\n3) see a to do list\nor\n4) view your calender\n5) see total points\n6) see piechart\n"
+        )
+    )
+
+    if choice == 1:
+        os.system("clear")
+
+        name = input("What is the assignment's name ::")
+        due_date = int(input("How many days is this due in :: "))
+        subject = input("What subject is it :: ")
+        points = int(input("How many points is the assignment worth :: "))
+        complete = False
+        details = {
+            "name": name,
+            "due date": due_date,
+            "subject": subject,
+            "points": points,
+            "completed?": complete,
+        }
+        homework.append(details)
+        y = f"{name}:\ndue in {due_date} days\nsubject is {subject}\nworth {points} points\ncompletion is {complete}\n\n\n\n"
+        filename = "homework.json"
+        # mode='a' if append else 'w'
+        with open(filename, "w") as f:
+            json.dump(homework, f, indent=2)
+        # for i in range(len(filename)):
+        #     points.get
+    elif choice == 2:
+        os.system("clear")
+        changed_assignment = input(
+            f"{homework}\nWhich assignment do you want to change :: "
+        )
+        for i in homework:
+            if i.get("name") == changed_assignment:
+                i["completed?"] = True
+        filename = "homework.json"
+        with open(filename, "w") as f:
+            json.dump(homework, f, indent=2)
+        # if changed_assignment in homework:
+        #     homework[changed_assignment][3] = True
+
+    elif choice == 3:
+        # filename='homework.json'
+        # with open(filename,'r') as f:
+        #   print(f.read(), end="")
+        for i in range(len(homework)):
+            task = homework[i]
+            print(task["name"])
+            print(task["due date"])
+            print(task["subject"])
+            print(task["points"])
+            print(task["completed?"])
+
+    elif choice == 4:
+        make_list()
+    elif choice == 5:
+        total_points()
+    elif choice == 6:
+        pie_chart()
+    else:
+        print("The character(s) that you have typed are invalid. Please try again.")
+    # if choice != 3:
+    #   os.system("clear")
+    # homework[name]=due_date
+    print(homework)
+]
+
+So please update my gui code accordingly to reflect the changes. 
