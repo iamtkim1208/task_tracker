@@ -1,0 +1,68 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest      # Apple Silicon
+            asset: TaskTracker-macOS-arm64
+          - os: macos-15-intel         # Intel
+            asset: TaskTracker-macOS-intel
+          - os: windows-latest
+            asset: TaskTracker-Windows
+          - os: ubuntu-latest
+            asset: TaskTracker-Linux
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyinstaller
+      - name: Build standalone app
+        run: >
+          pyinstaller --noconfirm --windowed --name TaskTracker --paths src
+          --osx-bundle-identifier io.github.tasktracker.tasktracker
+          packaging/launcher.py
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent dist/TaskTracker.app "${{ matrix.asset }}.zip"
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist/TaskTracker/* -DestinationPath "${{ matrix.asset }}.zip"
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        run: tar -czf "${{ matrix.asset }}.tar.gz" -C dist TaskTracker
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}.*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build && python -m build
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/*
+            dist/*
+          generate_release_notes: true
